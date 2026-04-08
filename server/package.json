@@ -1,0 +1,15 @@
+{
+  "name": "antigravity-tictactoe-server",
+  "version": "1.0.0",
+  "description": "Real-time multiplayer Tic-Tac-Toe with anti-gravity theme",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node index.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "nanoid": "^3.3.7",
+    "socket.io": "^4.7.4"
+  }
+}

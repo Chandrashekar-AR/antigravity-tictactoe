@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="description" content="Anti-Gravity Tic-Tac-Toe — A real-time multiplayer space-themed game. Create a room and challenge a friend!" />
+  <title>Anti-Gravity Tic-Tac-Toe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600&display=swap" rel="stylesheet" />
+  <!-- QR Code generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Socket.io client -->
+  <script src="/socket.io/socket.io.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Starfield canvas (background) -->
+  <canvas id="starfield"></canvas>
+  <!-- Particle canvas (win effects, sits on top) -->
+  <canvas id="particles"></canvas>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!--  LANDING SCREEN                                           -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <div id="screen-landing" class="screen active">
+    <div class="landing-inner">
+      <div class="logo-area">
+        <div class="logo-icon">⊗</div>
+        <h1 class="logo-title">ANTI-GRAVITY<br/><span>TIC-TAC-TOE</span></h1>
+        <p class="logo-sub">Zero-G. Two players. One winner.</p>
+      </div>
+
+      <div class="landing-actions">
+        <button id="btn-create" class="btn btn-primary">
+          <span class="btn-icon">✦</span> Create Game
+        </button>
+        <div class="divider"><span>or</span></div>
+        <div class="join-group">
+          <input id="join-code-input" type="text" placeholder="Enter Room Code" maxlength="6"
+            autocomplete="off" autocorrect="off" spellcheck="false" />
+          <button id="btn-join" class="btn btn-secondary">Join →</button>
+        </div>
+        <p id="join-error" class="error-msg hidden"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!--  WAITING ROOM SCREEN                                      -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <div id="screen-waiting" class="screen">
+    <div class="waiting-inner">
+      <h2 class="section-title">Waiting for Opponent…</h2>
+      <div class="pulse-ring"></div>
+
+      <div class="room-code-display">
+        <span class="room-label">ROOM CODE</span>
+        <span id="room-code-text" class="room-code">------</span>
+      </div>
+
+      <div id="qr-container"></div>
+
+      <div class="share-row">
+        <input id="share-url" class="share-input" type="text" readonly />
+        <button id="btn-copy" class="btn btn-copy" title="Copy link">📋</button>
+      </div>
+      <p class="share-hint">Share the link or room code with your friend</p>
+
+      <button id="btn-back" class="btn btn-ghost">← Back</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!--  GAME SCREEN                                              -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <div id="screen-game" class="screen">
+    <div class="game-inner">
+
+      <!-- Header -->
+      <div class="game-header">
+        <div class="player-badge" id="badge-x">
+          <span class="badge-symbol x-symbol">X</span>
+          <span class="badge-label">Player X</span>
+        </div>
+        <div class="score-display">
+          <span id="score-x">0</span>
+          <span class="score-sep">:</span>
+          <span id="score-o">0</span>
+        </div>
+        <div class="player-badge" id="badge-o">
+          <span class="badge-symbol o-symbol">O</span>
+          <span class="badge-label">Player O</span>
+        </div>
+      </div>
+
+      <!-- Status bar -->
+      <div id="status-bar" class="status-bar">Connecting…</div>
+
+      <!-- Board -->
+      <div id="game-board" class="game-board">
+        <div class="board-grid">
+          <!-- Win-line SVG overlay -->
+          <svg id="win-line-svg" class="win-line-svg" viewBox="0 0 3 3" preserveAspectRatio="none">
+            <line id="win-line" x1="0" y1="0" x2="0" y2="0" />
+          </svg>
+          <!-- 9 cells -->
+          <div class="cell" data-index="0" id="cell-0" role="button" tabindex="0" aria-label="Cell 1"></div>
+          <div class="cell" data-index="1" id="cell-1" role="button" tabindex="0" aria-label="Cell 2"></div>
+          <div class="cell" data-index="2" id="cell-2" role="button" tabindex="0" aria-label="Cell 3"></div>
+          <div class="cell" data-index="3" id="cell-3" role="button" tabindex="0" aria-label="Cell 4"></div>
+          <div class="cell" data-index="4" id="cell-4" role="button" tabindex="0" aria-label="Cell 5"></div>
+          <div class="cell" data-index="5" id="cell-5" role="button" tabindex="0" aria-label="Cell 6"></div>
+          <div class="cell" data-index="6" id="cell-6" role="button" tabindex="0" aria-label="Cell 7"></div>
+          <div class="cell" data-index="7" id="cell-7" role="button" tabindex="0" aria-label="Cell 8"></div>
+          <div class="cell" data-index="8" id="cell-8" role="button" tabindex="0" aria-label="Cell 9"></div>
+        </div>
+      </div>
+
+      <!-- Game over overlay -->
+      <div id="gameover-overlay" class="gameover-overlay hidden">
+        <div class="gameover-card">
+          <div id="gameover-icon" class="gameover-icon">🏆</div>
+          <h2 id="gameover-title" class="gameover-title">You Win!</h2>
+          <p id="gameover-sub" class="gameover-sub"></p>
+          <button id="btn-play-again" class="btn btn-primary">Play Again</button>
+          <p id="vote-hint" class="vote-hint hidden">Waiting for opponent…</p>
+        </div>
+      </div>
+
+      <!-- Disconnect overlay -->
+      <div id="disconnect-overlay" class="gameover-overlay hidden">
+        <div class="gameover-card">
+          <div class="gameover-icon">🛸</div>
+          <h2 class="gameover-title">Opponent Left</h2>
+          <p class="gameover-sub">Your opponent has disconnected.</p>
+          <button id="btn-new-game" class="btn btn-primary">New Game</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="particles.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
